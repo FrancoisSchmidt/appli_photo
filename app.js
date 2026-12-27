@@ -194,6 +194,16 @@ gererFormulaire($('form-prenom'), async (prenom) => {
 
 /* ---------- Appareil photo ---------- */
 
+// Le format change selon la caméra et quand le téléphone tourne
+const fenetre = document.querySelector('.fenetre');
+function ajusterCadre() {
+  const { videoWidth, videoHeight } = $('video');
+  if (!videoWidth || !videoHeight) return;
+  fenetre.style.setProperty('--ratio', videoWidth / videoHeight);
+  fenetre.classList.add('cadree');
+}
+['loadedmetadata', 'resize'].forEach((nom) => $('video').addEventListener(nom, ajusterCadre));
+
 const pause = () => { $('declencheur').disabled = true; };
 
 async function demarrerCamera(face) {
@@ -212,6 +222,7 @@ async function demarrerCamera(face) {
       NotSupportedError: "Ce navigateur ne donne pas accès à la caméra. Ouvrez cette page dans Safari sur iPhone, ou dans Chrome sur Android.",
     }[probleme.name] || "La caméra ne répond pas. Fermez les autres applications qui l'utilisent, puis réessayez.";
     $('secours').hidden = false;
+    fenetre.classList.remove('cadree'); // toute la place pour le message
   }
   afficherOptions();
   $('declencheur').disabled = Boolean(probleme);
