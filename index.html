@@ -7,6 +7,9 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#E09B35">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/icone-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Photos F&amp;P">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Playfair:opsz,wght@5..1200,400&display=swap">
@@ -58,6 +61,7 @@
     <h2>Encore un peu de patience</h2>
     <p>L'appareil photo s'ouvre <b class="date-ouverture"></b>.</p>
     <p class="rebours" role="timer"></p>
+    <button type="button" class="ajouter-icone" hidden>Ajouter à l'écran d'accueil</button>
   </section>
 
   <section data-pour="viseur" class="boitier" hidden>
@@ -89,12 +93,14 @@
       <button type="button" id="retourner">Selfie</button>
       <button type="button" id="son" aria-pressed="true">Son</button>
     </div>
+    <button type="button" class="ajouter-icone" hidden>Ajouter à l'écran d'accueil</button>
   </section>
 
   <section data-pour="finie" class="carton" hidden>
     <h2 id="finie-titre"></h2>
     <p>Rendez-vous <b class="date-revelation"></b>, sur cette même page, pour découvrir les photos de tous les invités.</p>
     <p class="rebours" role="timer"></p>
+    <button type="button" class="ajouter-icone" hidden>Ajouter à l'écran d'accueil</button>
   </section>
 
   <section data-pour="galerie" class="galerie" hidden>
@@ -102,6 +108,7 @@
       <img class="logo" src="images/logo.svg" alt="" width="768" height="768">
       <h2>Les photos sont développées</h2>
       <p id="galerie-etat" role="status"></p>
+      <button type="button" class="ajouter-icone" hidden>Ajouter à l'écran d'accueil</button>
       <div class="galerie-outils" id="galerie-outils" hidden>
         <label for="filtre">Photos de</label>
         <select id="filtre"></select>
@@ -124,6 +131,25 @@
     <a id="telecharger" target="_blank" rel="noopener" download="photo-mariage.jpg">Enregistrer</a>
     <button type="button" id="fermer">Fermer</button>
   </div>
+</dialog>
+
+<dialog id="installation" aria-labelledby="installation-titre">
+  <h2 id="installation-titre">Ajouter l'icône</h2>
+  <div id="installation-iphone">
+    <ol>
+      <li>Touchez <b>Partager</b>, le carré avec une flèche vers le haut. S'il n'est pas visible, il est dans le menu <b>⋯</b>.</li>
+      <li>Descendez et choisissez <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
+    </ol>
+    <p>Gardez ce message ouvert pendant ces deux gestes. L'icône retrouvera votre pellicule ; le mot de passe sera redemandé une fois.</p>
+  </div>
+  <div id="installation-android">
+    <ol>
+      <li>Ouvrez le menu de votre navigateur, souvent <b>⋮</b> en haut à droite.</li>
+      <li>Choisissez <b>Ajouter à l'écran d'accueil</b> ou <b>Installer l'application</b>.</li>
+    </ol>
+  </div>
+  <p id="installation-attente">Vos dernières photos sont encore en cours d'envoi. Réessayez dans un instant.</p>
+  <button type="button" class="bouton" id="installation-fermer">Fermer</button>
 </dialog>
 </body>
 </html>

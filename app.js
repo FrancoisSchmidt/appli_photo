@@ -4,6 +4,7 @@ import { REGLAGES } from './reglages.js';
 import { Appareil, jouerDeclic, lireFichier } from './appareil.js';
 import { creerEnvoi, garder, numerosEnAttente, vider } from './envoi.js';
 import { oublierGalerie, ouvrirGalerie } from './galerie.js';
+import { pelliculeDeLAdresse, preparerInstallation } from './installation.js';
 import { attendre, essai, interroger, maintenant, memoire, modeEssai, Refus, reglerHeure } from './serveur.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +58,22 @@ async function ouvrirPellicule(prenom, confirme) {
   pellicule = { id, prenom: resultat.prenom, edition: resultat.edition, prises: pellicule?.prises || 0 };
   noterPrises(Math.max(0, ...resultat.prises));
   memoire.effacer('identifiant');
+}
+
+// Ouverture depuis l'icône d'un iPhone : on retrouve la pellicule commencée dans Safari
+async function reprendrePellicule() {
+  const film = pelliculeDeLAdresse();
+  if (!film || pellicule || maintenant() >= reglages.fin) return;
+  memoire.ecrire('identifiant', film.id); // sert aussi si l'invité doit retaper son prénom
+  memoire.ecrire('partagee', true);
+  await ouvrirPellicule(film.prenom).catch(() => {});
+}
+
+// Pellicule partagée entre Safari et l'icône : le compteur se recale sur les photos reçues par Google
+async function synchroniserPellicule() {
+  if (!pellicule || !memoire.lire('partagee')) return;
+  await ouvrirPellicule(pellicule.prenom, true);
+  afficherCompteur();
 }
 
 function nouvelIdentifiant() {
@@ -170,6 +187,7 @@ gererFormulaire($('form-mot-de-passe'), async (motDePasse) => {
     if (erreur instanceof Refus) return MAUVAIS_MOT_DE_PASSE;
     throw erreur;
   }
+  await reprendrePellicule();
   relancerEnvoi();
   return '';
 });
@@ -344,6 +362,8 @@ async function demarrer() {
   if (memoire.lire('mot-de-passe')) {
     try {
       await actualiserReglages();
+      await reprendrePellicule();
+      await synchroniserPellicule().catch(() => {});
     } catch (erreur) {
       if (erreur instanceof Refus) memoire.effacer('mot-de-passe');
       else if (!reglages) {
@@ -369,7 +389,7 @@ document.addEventListener('visibilitychange', () => {
   relancerEnvoi();
   if (ecran === 'viseur' && !occupe) demarrerCamera();
   if (!memoire.lire('mot-de-passe')) return;
-  actualiserReglages().catch(() => {}).then(() => {
+  actualiserReglages().then(synchroniserPellicule).catch(() => {}).then(() => {
     remplirTextes();
     if (ecran === 'galerie' && ecranVoulu() === 'galerie') ouvrirGalerie(surRefus);
   });
@@ -388,6 +408,11 @@ if (modeEssai) {
     location.reload();
   });
 }
+
+preparerInstallation({
+  pellicule: () => pellicule,
+  photosEnAttente: async () => (await numerosEnAttente().catch(() => [])).length,
+});
 
 navigator.storage?.persist?.().catch(() => {});
 navigator.serviceWorker?.register('sw.js').catch(() => {});

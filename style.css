@@ -84,7 +84,7 @@ form .bouton { margin-top: 1.25rem; }
 .boitier {
   display: grid;
   flex: 1;
-  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
   gap: 1rem;
   height: 0; /* prend la place restante sans jamais dépasser l'écran */
   min-height: 25rem;
@@ -194,6 +194,7 @@ form .bouton { margin-top: 1.25rem; }
   .options { grid-template-columns: 1fr 1fr; gap: .4rem; }
   .options button { min-height: 2.75rem; font-size: .875rem; }
   .options #flash { grid-column: 1 / 3; }
+  .boitier .ajouter-icone { display: none; }
 }
 
 /* Messages d'envoi, flash des selfies */
@@ -225,6 +226,17 @@ form .bouton { margin-top: 1.25rem; }
 .visionneuse-actions > * { min-height: 2.9rem; padding: .6rem .8rem; border: 0; border-radius: 999px; background: #2f4550; color: inherit; font-size: .9375rem; font-weight: 700; line-height: 1.5; text-align: center; text-decoration: none; }
 .visionneuse-actions a { background: var(--or); color: var(--nuit); }
 .visionneuse-actions :disabled { opacity: .4; }
+
+/* Icône sur l'écran d'accueil */
+.ajouter-icone { justify-self: center; align-self: flex-start; min-height: 2.75rem; padding: .3rem 0; border: 0; background: none; font-weight: 700; line-height: 1.3; text-align: left; text-decoration: underline var(--or) 2px; text-underline-offset: .3em; }
+.boitier .ajouter-icone { margin-block: -.5rem; padding-inline: .5rem; text-align: center; text-decoration-color: var(--nuit); }
+#installation { width: calc(100% - 2 * var(--bord)); max-width: 27rem; padding: 2rem 1.5rem; border: 0; background: var(--blanc); color: var(--nuit); }
+#installation::backdrop { background: rgb(26 41 48 / .7); }
+#installation ol { margin: 1.25rem 0; padding-left: 1.4rem; }
+#installation li + li { margin-top: .75rem; }
+#installation li::marker { color: var(--rouge); font-weight: 700; }
+#installation-attente { margin-top: 1.25rem; }
+#installation .bouton { width: 100%; margin-top: 1.5rem; }
 
 /* Mode essai */
 #essai { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .6rem; padding: .5rem var(--bord); background: var(--nuit); color: var(--blanc); font-size: .8125rem; }
