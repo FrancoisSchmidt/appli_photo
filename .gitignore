@@ -1,0 +1,7 @@
+# Contient le mot de passe : ne jamais publier
+affiche*
+
+# Fichiers locaux
+.claude/
+.idea/
+desktop.ini

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Le jetable du mariage</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2338b5">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Instrument+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-ecran="chargement">
+
+<!-- Mode essai seulement -->
+<aside id="essai" hidden>
+  <p><b>Mode essai</b> Rien n'est envoyé. Mot de passe&nbsp;: essai</p>
+  <button type="button" id="essai-lendemain">Passer au lendemain</button>
+  <button type="button" id="essai-recommencer">Recommencer</button>
+</aside>
+
+<main>
+  <section data-pour="chargement" class="carton">
+    <p id="chargement-texte" role="status">Chargement…</p>
+    <button type="button" class="bouton" id="reessayer" hidden>Réessayer</button>
+    <noscript><p>Activez JavaScript dans votre navigateur pour utiliser l'appareil photo.</p></noscript>
+  </section>
+
+  <section data-pour="mot-de-passe" class="carton" hidden>
+    <h1 class="titre"></h1>
+    <p>Prenez vos photos pendant la fête. Tout le monde les découvre le lendemain.</p>
+    <form id="form-mot-de-passe" novalidate>
+      <label for="mot-de-passe">Mot de passe</label>
+      <input id="mot-de-passe" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" aria-describedby="mot-de-passe-aide mot-de-passe-erreur">
+      <p class="aide" id="mot-de-passe-aide">Il est écrit à côté du QR code.</p>
+      <p class="erreur" id="mot-de-passe-erreur" role="alert"></p>
+      <button class="bouton" type="submit">Entrer</button>
+    </form>
+  </section>
+
+  <section data-pour="prenom" class="carton" hidden>
+    <h2>Votre pellicule vous attend</h2>
+    <p><b class="poses-total"></b> photos, pas une de plus. Vous ne les verrez pas avant demain.</p>
+    <form id="form-prenom" novalidate>
+      <label for="prenom">Votre prénom</label>
+      <input id="prenom" autocomplete="given-name" maxlength="40" aria-describedby="prenom-aide prenom-erreur">
+      <p class="aide" id="prenom-aide">Demain, tous les invités verront vos photos et votre prénom.</p>
+      <p class="erreur" id="prenom-erreur" role="alert"></p>
+      <button class="bouton" type="submit">Commencer</button>
+    </form>
+  </section>
+
+  <section data-pour="attente" class="carton" hidden>
+    <h2>Encore un peu de patience</h2>
+    <p>L'appareil photo s'ouvre <b class="date-ouverture"></b>.</p>
+    <p class="rebours" role="timer"></p>
+  </section>
+
+  <section data-pour="viseur" class="boitier" hidden>
+    <h2 class="hors-ecran">Appareil photo</h2>
+    <div class="fenetre">
+      <p class="consigne">Autorisez l'accès à la caméra si votre téléphone vous le demande.</p>
+      <video id="video" playsinline muted autoplay></video>
+      <div class="cadre-viseur" aria-hidden="true"></div>
+      <div id="secours" class="secours" hidden>
+        <p id="secours-texte"></p>
+        <button type="button" class="bouton" id="secours-reessayer">Réessayer</button>
+        <label class="bouton bouton-clair">Utiliser l'appareil du téléphone
+          <input type="file" id="secours-fichier" accept="image/jpeg,image/*" capture="environment">
+        </label>
+      </div>
+    </div>
+    <div class="dessus">
+      <div class="compteur">
+        <span class="compteur-fenetre" aria-hidden="true"><b id="restantes">–</b></span>
+        <span id="restantes-texte" role="status"></span>
+      </div>
+      <button type="button" id="declencheur" aria-label="Prendre la photo" disabled></button>
+      <div class="molette" aria-hidden="true"></div>
+    </div>
+    <div class="options">
+      <button type="button" id="flash" aria-pressed="false">Flash</button>
+      <button type="button" id="retourner">Selfie</button>
+      <button type="button" id="son" aria-pressed="true">Son</button>
+    </div>
+  </section>
+
+  <section data-pour="finie" class="carton" hidden>
+    <h2 id="finie-titre"></h2>
+    <p>Rendez-vous <b class="date-revelation"></b>, sur cette même page, pour découvrir les photos de tous les invités.</p>
+    <p class="rebours" role="timer"></p>
+  </section>
+
+  <section data-pour="galerie" class="galerie" hidden>
+    <header>
+      <h2>Les photos sont développées</h2>
+      <p id="galerie-etat" role="status"></p>
+      <div class="galerie-outils" id="galerie-outils" hidden>
+        <label for="filtre">Photos de</label>
+        <select id="filtre"></select>
+        <a id="album" target="_blank" rel="noopener">Ouvrir l'album dans Google Drive</a>
+      </div>
+    </header>
+    <ul id="tirages"></ul>
+  </section>
+</main>
+
+<p id="etat" role="status" hidden></p>
+<div id="eclair" hidden></div>
+
+<dialog id="visionneuse" aria-label="Photo en grand">
+  <img id="grande" alt="">
+  <p id="legende"></p>
+  <div class="visionneuse-actions">
+    <button type="button" id="precedente">Précédente</button>
+    <button type="button" id="suivante">Suivante</button>
+    <a id="telecharger" target="_blank" rel="noopener" download="photo-mariage.jpg">Enregistrer</a>
+    <button type="button" id="fermer">Fermer</button>
+  </div>
+</dialog>
+</body>
+</html>
