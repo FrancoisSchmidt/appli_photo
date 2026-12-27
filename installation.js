@@ -50,8 +50,8 @@ export function preparerInstallation({ pellicule, photosEnAttente }) {
     $('installation-attente').hidden = !enAttente;
     $('installation-iphone').hidden = !surIphone || enAttente;
     $('installation-android').hidden = surIphone;
-    const film = pellicule();
-    if (surIphone && !enAttente && film) {
+    if (surIphone && !enAttente) {
+      const film = pellicule();
       const url = new URL(adresse);
       url.searchParams.set('p', film.id);
       url.searchParams.set('n', film.prenom);

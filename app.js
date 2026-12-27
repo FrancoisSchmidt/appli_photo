@@ -410,7 +410,13 @@ if (modeEssai) {
 }
 
 preparerInstallation({
-  pellicule: () => pellicule,
+  // Avant le prénom, le numéro de pellicule est réservé : Safari et l'icône auront la même
+  pellicule() {
+    if (pellicule) return pellicule;
+    const id = memoire.lire('identifiant') || nouvelIdentifiant();
+    memoire.ecrire('identifiant', id);
+    return { id, prenom: '' };
+  },
   photosEnAttente: async () => (await numerosEnAttente().catch(() => [])).length,
 });
 
