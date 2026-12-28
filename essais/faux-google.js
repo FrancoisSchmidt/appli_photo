@@ -1,6 +1,6 @@
 /* Mode essai : exécute le vrai script google/script-photos.js dans le navigateur,
    avec une imitation de Google Sheets et de Drive. Rien ne quitte le téléphone.
-   Le mot de passe du mode essai est « essai ». */
+   Le mot de passe du mode essai est « essai », et « essai-maries » pour la page de tri. */
 
 const CLE = 'jetable-faux-google';
 const HEURE = 3600000;
@@ -202,6 +202,7 @@ export function leLendemain() {
 
 const premiereFois = !donnees.onglets['Réglages'];
 script.installer();
+regler('Mot de passe des mariés', 'essai-maries');
 if (premiereFois) {
   regler('Mot de passe', 'essai');
   pendantLaFete();

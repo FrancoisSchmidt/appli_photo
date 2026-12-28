@@ -9,6 +9,7 @@ const REGLAGES = 'Réglages';
 const PELLICULES = 'Pellicules';
 const PHOTOS = 'Photos';
 const FUSEAU = 'Europe/Paris';
+const MOT_DE_PASSE_MARIES = 'Mot de passe des mariés';
 
 const COLONNES_REGLAGES = ['Réglage', 'Valeur', 'Explication'];
 const COLONNES_PELLICULES = ['Identifiant', 'Prénom', 'Créée le'];
@@ -21,6 +22,8 @@ const CASES_PHOTOS = ['Retirer', 'Préférée'];
 // Garde-fous : l'adresse du script est publique
 const PELLICULES_MAX = 400;
 const TAILLE_MAX = 4 * 1024 * 1024;
+const LONGUEUR_MIN_MARIES = 8;
+const MINIATURES_MAX = 12;
 
 /* ---------- Demandes envoyées par l'application ---------- */
 
@@ -38,6 +41,7 @@ function doPost(e) {
 
 function traiter(demande) {
   const reglages = lireReglages();
+  if (String(demande.action).startsWith('tri-')) return trier(reglages, demande);
   if (simplifier(demande.motDePasse) !== reglages.motDePasse) refuser('mot-de-passe');
   switch (demande.action) {
     case 'etat': return etat(reglages);
@@ -175,6 +179,38 @@ function galerie(reglages) {
   };
 }
 
+/* ---------- Page de tri des mariés (tri.html) ---------- */
+
+const accesMariesOuvert = (reglages) =>
+  reglages.motDePasseMaries.length >= LONGUEUR_MIN_MARIES && reglages.motDePasseMaries !== reglages.motDePasse;
+
+// Ces demandes montrent les photos avant la révélation : elles ont leur propre mot de passe
+function trier(reglages, demande) {
+  if (!accesMariesOuvert(reglages)) refuser('maries-ferme');
+  if (simplifier(demande.motDePasse) !== reglages.motDePasseMaries) refuser('mot-de-passe');
+  switch (demande.action) {
+    case 'tri-liste':
+      return { ok: true, photos: listerPhotos() };
+    case 'tri-miniatures':
+      if (!Array.isArray(demande.ids) || demande.ids.length > MINIATURES_MAX) refuser('technique');
+      return { ok: true, images: chargerMiniatures(photosDuTableau(demande.ids)) };
+    case 'tri-grande':
+      return { ok: true, image: chargerGrande(photosDuTableau([demande.id])[0]) };
+    case 'tri-cocher':
+      cocherPhoto(photosDuTableau([demande.id])[0], demande.titre, demande.valeur);
+      return { ok: true };
+    default:
+      return refuser('technique');
+  }
+}
+
+// Le script peut lire tout le Drive : seules les photos du tableau doivent en sortir
+function photosDuTableau(ids) {
+  const connues = new Set(lireOnglet(PHOTOS).map((p) => p['Fichier']).filter(Boolean));
+  if (!ids.every((id) => connues.has(id))) refuser('photo-inconnue');
+  return ids;
+}
+
 /* ---------- Partage de l'album ---------- */
 
 // Appelée toutes les 10 minutes, et par la première visite de la galerie
@@ -267,10 +303,11 @@ function cocherPhoto(id, titre, valeur) {
   avecVerrou(() => {
     const rang = lireOnglet(PHOTOS).findIndex((p) => p['Fichier'] === id);
     if (rang < 0) throw new Error('Photo introuvable dans le tableau');
+    // Une case cochée par un script ne déclenche pas surModification.
+    // Le fichier d'abord : s'il ne peut pas être déplacé, la case ne change pas.
+    if (titre === 'Retirer') rangerFichier(id, valeur === true);
     classeur().getSheetByName(PHOTOS)
       .getRange(rang + 2, COLONNES_PHOTOS.indexOf(titre) + 1).setValue(valeur === true);
-    // Une case cochée par un script ne déclenche pas surModification
-    if (titre === 'Retirer') rangerFichier(id, valeur === true);
     SpreadsheetApp.flush();
   });
 }
@@ -512,6 +549,7 @@ function lireReglages() {
   };
   const reglages = {
     motDePasse: simplifier(valeurs['Mot de passe']),
+    motDePasseMaries: simplifier(valeurs[MOT_DE_PASSE_MARIES]),
     poses: Number(valeurs['Nombre de poses']),
     ouverture: date('Ouverture'),
     fin: date('Fin des prises de vue'),
@@ -582,6 +620,12 @@ function installer() {
     ]);
     onglet.getRange(4, 2, 3, 1).setNumberFormat('dd/mm/yyyy hh:mm');
   }
+  if (!lireOnglet(REGLAGES).some((r) => r['Réglage'] === MOT_DE_PASSE_MARIES)) {
+    const onglet = classeur().getSheetByName(REGLAGES);
+    onglet.getRange(onglet.getLastRow() + 1, 1, 1, 3).setValues([[MOT_DE_PASSE_MARIES, '',
+      'Pour la page de tri sur téléphone, qui montre les photos avant la révélation. ' + LONGUEUR_MIN_MARIES +
+      ' caractères au moins, différent de celui des invités. Vide : page fermée.']]);
+  }
   creerOnglet(PELLICULES, COLONNES_PELLICULES);
   // Un tableau créé par une version précédente reçoit les colonnes ajoutées depuis
   const photos = creerOnglet(PHOTOS, COLONNES_PHOTOS);
@@ -627,7 +671,9 @@ function verifierReglages() {
     const r = lireReglages();
     const lisible = (date) => Utilities.formatDate(new Date(date), FUSEAU, "dd/MM/yyyy 'à' HH:mm");
     message = 'Tout est bon.\n\n' + r.poses + ' photos par invité\nOuverture : ' + lisible(r.ouverture) +
-      '\nFin : ' + lisible(r.fin) + '\nRévélation : ' + lisible(r.revelation);
+      '\nFin : ' + lisible(r.fin) + '\nRévélation : ' + lisible(r.revelation) +
+      '\nPage de tri des mariés : ' + (accesMariesOuvert(r) ? 'ouverte' :
+        'fermée (mot de passe vide, de moins de ' + LONGUEUR_MIN_MARIES + ' caractères ou identique à celui des invités)');
   } catch (erreur) {
     message = erreur.message;
   }

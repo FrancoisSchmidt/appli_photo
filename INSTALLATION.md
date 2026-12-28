@@ -43,6 +43,7 @@ Le bandeau du mode essai disparaît. Pour le retrouver, ajoutez `?essai` à la f
 ## Pendant et après la fête
 
 - **Trier facilement** : dans le tableau, sur un ordinateur, menu **Appareil photo > Choisir les photos**. Une fenêtre montre les photos en miniature avec les cases **Préférée** et **Retirer**. Avant la révélation, elle dévoile la surprise.
+- **Trier sur téléphone** : ouvrez l'adresse de la page suivie de `tri.html`. Elle demande le **Mot de passe des mariés**, à choisir dans l'onglet **Réglages** : 8 caractères au moins, différent de celui des invités. Ne le partagez pas, car cette page montre les photos avant la révélation. Videz la case pour fermer la page.
 - **Retirer une photo** : onglet **Photos**, cochez **Retirer** sur sa ligne. Le prénom et l'heure aident à la retrouver. Décochez pour la remettre.
 - **Mettre une photo en avant** : onglet **Photos**, cochez **Préférée**. Elle apparaît tout en haut de la galerie, dans « Nos préférées ». Le lien **Voir la photo** l'ouvre dans Drive pour la reconnaître.
 - **Corriger un prénom** : onglet **Pellicules**, colonne **Prénom**.
@@ -52,6 +53,6 @@ Le bandeau du mode essai disparaît. Pour le retrouver, ajoutez `?essai` à la f
 
 ## Bon à savoir
 
-- Le mot de passe ne doit figurer dans aucun fichier du dépôt GitHub, qui est public.
+- Les deux mots de passe ne doivent figurer dans aucun fichier du dépôt GitHub, qui est public.
 - Après une modification du script Google, relancez **installer** (rien n'est effacé), puis publiez une **nouvelle version** du déploiement existant : l'adresse reste la même.
 - Sur iPhone, le bouton silencieux coupe le bruit du déclencheur. Il y a aussi un bouton **Son** dans l'application.
