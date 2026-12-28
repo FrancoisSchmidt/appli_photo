@@ -8,7 +8,7 @@ const essaisParImage = 4;
 
 let auteurs = [];
 let photos = [];
-let visibles = [];
+let visibles = []; // photos parcourues dans la vue en grand
 let courante = 0;
 let chargement = null;
 let derniereLecture = 0;
@@ -30,7 +30,7 @@ function chargerImage(image, id, largeur) {
   image.src = adressePhoto(id, largeur);
 }
 
-function creerTirage(photo, rang) {
+function creerTirage(photo, rang, liste) {
   const ligne = document.createElement('li');
   const bouton = document.createElement('button');
   bouton.type = 'button';
@@ -42,15 +42,19 @@ function creerTirage(photo, rang) {
   const nom = document.createElement('span');
   nom.textContent = `Photo de ${auteurDe(photo)}`;
   bouton.append(image, nom);
-  bouton.addEventListener('click', () => ouvrir(rang));
+  bouton.addEventListener('click', () => ouvrir(liste, rang));
   ligne.append(bouton);
   return ligne;
 }
 
 function afficherTirages() {
   const choix = $('filtre').value;
-  visibles = choix === '' ? photos : photos.filter((p) => p.auteur === Number(choix));
-  $('tirages').replaceChildren(...visibles.map(creerTirage));
+  const liste = choix === '' ? photos : photos.filter((p) => p.auteur === Number(choix));
+  // Les préférées des mariés viennent en premier, et restent à leur place dans l'ensemble
+  const preferees = choix === '' ? photos.filter((p) => p.preferee) : [];
+  $('preferees').hidden = !preferees.length;
+  $('tirages-preferees').replaceChildren(...preferees.map(creerTirage));
+  $('tirages').replaceChildren(...liste.map(creerTirage));
 }
 
 function remplirFiltre() {
@@ -78,7 +82,8 @@ function montrer(rang) {
   $('suivante').disabled = rang === visibles.length - 1;
 }
 
-function ouvrir(rang) {
+function ouvrir(liste, rang) {
+  visibles = liste;
   montrer(rang);
   $('visionneuse').showModal();
 }
@@ -160,5 +165,7 @@ export function oublierGalerie() {
   photos = [];
   derniereLecture = 0;
   if ($('visionneuse').open) $('visionneuse').close();
+  $('preferees').hidden = true;
+  $('tirages-preferees').replaceChildren();
   $('tirages').replaceChildren();
 }

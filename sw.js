@@ -1,7 +1,7 @@
 /* Garde une copie de l'application : la page s'ouvre même quand le réseau est mauvais.
    Le réseau reste prioritaire, une mise à jour est donc visible tout de suite. */
 
-const COPIE = 'jetable-v4';
+const COPIE = 'jetable-v5';
 const FICHIERS = [
   './', 'style.css', 'icone.svg', 'images/logo.svg', 'images/alerion.svg', 'images/hero-mobile.svg', 'reglages.js', 'serveur.js', 'appareil.js', 'envoi.js', 'galerie.js', 'installation.js', 'app.js',
 ];

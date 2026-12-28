@@ -59,7 +59,8 @@ const creerPlage = (nom, ligne, colonne, nbLignes = 1, nbColonnes = 1) => {
       return plage;
     },
     setValue: (valeur) => plage.setValues([[valeur]]),
-    insertCheckboxes: () => plage,
+    setFormulas: (formules) => plage.setValues(formules),
+    insertCheckboxes: () => plage.setValues(plage.getValues().map((l) => l.map((v) => v === true))),
     setNumberFormat: () => plage,
     setFontWeight: () => plage,
   };
@@ -117,6 +118,8 @@ const nouveauDossier = (nom) => {
 };
 const creerFichier = (id) => ({
   getId: () => id,
+  getThumbnail: () => null,
+  getBlob: () => ({ getContentType: () => 'image/jpeg', getBytes: () => octets[id] }),
   moveTo: (dossier) => { donnees.fichiers[id].dossier = dossier.getId(); },
   setTrashed: () => {
     delete donnees.fichiers[id];
@@ -165,6 +168,7 @@ const services = {
   ScriptApp: { getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: () => declencheur },
   Utilities: {
     base64Decode: (texte) => Int8Array.from(atob(texte), (c) => c.charCodeAt(0)),
+    base64Encode: (contenu) => btoa(Array.from(contenu, (o) => String.fromCharCode(o & 255)).join('')),
     newBlob: (contenu, type, nom) => ({ octets: contenu, type, nom }),
     formatDate: (date) => date.toISOString().replace(/[T:.]/g, '-').slice(0, 19),
   },
@@ -172,7 +176,8 @@ const services = {
 
 const source = await (await fetch(new URL('../google/script-photos.js', import.meta.url))).text();
 export const script = new Function(...Object.keys(services),
-  `${source}\nreturn { doPost, installer, remettreAZero, surModification, revelerSiLHeure };`)(...Object.values(services));
+  `${source}\nreturn { doPost, installer, remettreAZero, surModification, revelerSiLHeure,
+    PAGE_CHOIX, listerPhotos, chargerMiniatures, chargerGrande, cocherPhoto };`)(...Object.values(services));
 
 /* ---------- Commandes du mode essai ---------- */
 
@@ -189,12 +194,15 @@ export function pendantLaFete() {
 }
 
 export function leLendemain() {
+  // Deux préférées, pour montrer la rubrique
+  donnees.onglets['Photos'].slice(1, 3).forEach((ligne) => { ligne[9] = true; });
   regler('Fin des prises de vue', new Date(Date.now() - 1000));
   regler('Révélation', new Date(Date.now() - 1000));
 }
 
-if (!donnees.onglets['Réglages']) {
-  script.installer();
+const premiereFois = !donnees.onglets['Réglages'];
+script.installer();
+if (premiereFois) {
   regler('Mot de passe', 'essai');
   pendantLaFete();
 }

@@ -14,7 +14,9 @@ const COLONNES_REGLAGES = ['Réglage', 'Valeur', 'Explication'];
 const COLONNES_PELLICULES = ['Identifiant', 'Prénom', 'Créée le'];
 const COLONNES_PHOTOS = [
   'Fichier', 'Pellicule', 'Pose', 'Prénom à l\'envoi', 'Prise le', 'Reçue le', 'Largeur', 'Hauteur', 'Retirer',
+  'Préférée', 'Voir la photo',
 ];
+const CASES_PHOTOS = ['Retirer', 'Préférée'];
 
 // Garde-fous : l'adresse du script est publique
 const PELLICULES_MAX = 400;
@@ -135,8 +137,10 @@ function recevoirPhoto(reglages, demande) {
         'Largeur': dimension(demande.largeur),
         'Hauteur': dimension(demande.hauteur),
         'Retirer': false,
-      }, 'Retirer');
-      enregistree = true;
+        'Préférée': false,
+      });
+      enregistree = true; // la ligne existe : une erreur plus bas ne doit pas supprimer la photo
+      finirLignesPhotos(classeur().getSheetByName(PHOTOS).getLastRow(), 1);
     });
   } finally {
     if (!enregistree) fichier.setTrashed(true);
@@ -160,6 +164,7 @@ function galerie(reglages) {
       prise: new Date(p['Prise le']).getTime(),
       largeur: p['Largeur'],
       hauteur: p['Hauteur'],
+      preferee: p['Préférée'] === true,
     }))
     .sort((a, b) => a.prise - b.prise);
   return {
@@ -209,9 +214,250 @@ function surModification(e) {
     const fichier = String(onglet.getRange(ligne, 1).getValue());
     if (!fichier) continue;
     const retirer = onglet.getRange(ligne, colonne).getValue() === true;
-    DriveApp.getFileById(fichier).moveTo(dossier(retirer ? 'retirees' : 'album'));
+    rangerFichier(fichier, retirer);
   }
 }
+
+function rangerFichier(id, retirer) {
+  DriveApp.getFileById(id).moveTo(dossier(retirer ? 'retirees' : 'album'));
+}
+
+/* ---------- Fenêtre « Choisir les photos » du tableau ---------- */
+
+function ouvrirChoix() {
+  SpreadsheetApp.getUi().showModelessDialog(
+    HtmlService.createHtmlOutput(PAGE_CHOIX).setWidth(1000).setHeight(680), 'Choisir les photos');
+}
+
+function listerPhotos() {
+  const prenoms = {};
+  lireOnglet(PELLICULES).forEach((p) => { prenoms[p['Identifiant']] = String(p['Prénom']); });
+  return lireOnglet(PHOTOS).filter((p) => p['Fichier']).map((p) => ({
+    id: String(p['Fichier']),
+    prenom: prenoms[p['Pellicule']] || String(p['Prénom à l\'envoi']),
+    prise: new Date(p['Prise le']).getTime(),
+    heure: Utilities.formatDate(new Date(p['Prise le']), FUSEAU, "dd/MM HH'h'mm"),
+    'Retirer': p['Retirer'] === true,
+    'Préférée': p['Préférée'] === true,
+  })).sort((a, b) => a.prise - b.prise);
+}
+
+// Les fichiers sont privés avant la révélation : l'image passe par le script, pas par un lien
+function enImage(blob) {
+  return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+}
+
+function chargerMiniatures(ids) {
+  return ids.map((id) => {
+    try {
+      const fichier = DriveApp.getFileById(id);
+      return enImage(fichier.getThumbnail() || fichier.getBlob()); // miniature pas encore créée par Drive
+    } catch (erreur) {
+      return ''; // fichier supprimé à la main dans Drive
+    }
+  });
+}
+
+function chargerGrande(id) {
+  return enImage(DriveApp.getFileById(id).getBlob());
+}
+
+function cocherPhoto(id, titre, valeur) {
+  if (!CASES_PHOTOS.includes(titre)) throw new Error('Case inconnue');
+  avecVerrou(() => {
+    const rang = lireOnglet(PHOTOS).findIndex((p) => p['Fichier'] === id);
+    if (rang < 0) throw new Error('Photo introuvable dans le tableau');
+    classeur().getSheetByName(PHOTOS)
+      .getRange(rang + 2, COLONNES_PHOTOS.indexOf(titre) + 1).setValue(valeur === true);
+    // Une case cochée par un script ne déclenche pas surModification
+    if (titre === 'Retirer') rangerFichier(id, valeur === true);
+    SpreadsheetApp.flush();
+  });
+}
+
+const PAGE_CHOIX = `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: #1a2930; font: 15px/1.4 'Segoe UI', Roboto, sans-serif; }
+button, select { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #1a2930; outline-offset: 2px; }
+#barre { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 4px; background: #fff; border-bottom: 3px solid #e09b35; }
+#barre button, #barre select, #outils button { min-height: 36px; padding: 4px 14px; border: 2px solid #1a2930; border-radius: 999px; background: #fff; }
+button:disabled { opacity: .4; cursor: default; }
+#message { flex: 1; min-width: 140px; }
+#grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 12px 4px; }
+.photo { padding: 8px; background: #fdf0d5; }
+.photo.preferee { box-shadow: 0 0 0 3px #e09b35; }
+.photo.retiree img { opacity: .3; }
+.vue { display: block; width: 100%; height: 170px; padding: 0; border: 0; background: #f5dbab; }
+.vue img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo p { margin: 6px 0; font-weight: 600; overflow-wrap: anywhere; }
+.photo span { font-weight: 400; }
+label { display: inline-flex; gap: 5px; align-items: center; margin-right: 10px; padding: 3px 0; cursor: pointer; }
+input { width: 18px; height: 18px; margin: 0; accent-color: #a54217; }
+#grand { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; background: #1a2930; color: #fff; }
+#grand img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+#grand :focus-visible { outline-color: #fff; }
+#outils { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 10px; }
+#outils button { color: #1a2930; }
+</style></head><body>
+<div id="barre">
+  <select id="filtre" aria-label="Photos à afficher">
+    <option value="">Toutes</option><option value="Préférée">Préférées</option><option value="Retirer">Retirées</option>
+  </select>
+  <select id="auteur" aria-label="Prises par"></select>
+  <span id="message" role="status"></span>
+  <button id="avant">Page précédente</button><button id="apres">Page suivante</button>
+  <button id="actualiser">Actualiser</button>
+</div>
+<div id="grille"></div>
+<div id="grand" hidden>
+  <img id="image" alt="">
+  <div id="outils"><button id="gauche">Précédente</button><b id="nom"></b><span id="cases"></span>
+  <button id="droite">Suivante</button><button id="fermer">Fermer</button></div>
+</div>
+<script>
+var PAR_PAGE = 24, LOT = 6;
+var photos = [], liste = [], page = 0, courante = -1, tour = 0, miniatures = {};
+function $(id) { return document.getElementById(id); }
+function appeler(nom, donnees, suite, echec) {
+  var appel = google.script.run.withSuccessHandler(suite).withFailureHandler(function (e) {
+    $('message').textContent = 'Erreur : ' + e.message;
+    if (echec) echec();
+  });
+  appel[nom].apply(appel, donnees);
+}
+function charger() {
+  $('message').textContent = 'Chargement…';
+  appeler('listerPhotos', [], function (recues) {
+    photos = recues;
+    var choisi = $('auteur').value, noms = [];
+    photos.forEach(function (p) { if (noms.indexOf(p.prenom) < 0) noms.push(p.prenom); });
+    noms.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
+    $('auteur').replaceChildren(new Option('Tous les invités', ''));
+    noms.forEach(function (n) { $('auteur').add(new Option(n, n)); });
+    $('auteur').value = noms.indexOf(choisi) < 0 ? '' : choisi;
+    filtrer(true);
+  });
+}
+function filtrer(garderPage) {
+  var cas = $('filtre').value, auteur = $('auteur').value;
+  liste = photos.filter(function (p) { return (!cas || p[cas]) && (!auteur || p.prenom === auteur); });
+  if (garderPage !== true) page = 0;
+  afficher();
+}
+function creerCase(photo, titre) {
+  var etiquette = document.createElement('label'), coche = document.createElement('input');
+  coche.type = 'checkbox';
+  coche.checked = photo[titre];
+  coche.onchange = function () {
+    var voulu = coche.checked;
+    photo[titre] = voulu;
+    marquer(photo);
+    appeler('cocherPhoto', [photo.id, titre, voulu], function () { $('message').textContent = resume(); }, function () {
+      photo[titre] = !voulu;
+      marquer(photo);
+    });
+  };
+  coche.dataset.titre = titre;
+  etiquette.append(coche, titre);
+  return etiquette;
+}
+function marquer(photo) {
+  document.querySelectorAll('[data-id="' + photo.id + '"]').forEach(function (bloc) {
+    bloc.classList.toggle('preferee', photo['Préférée']);
+    bloc.classList.toggle('retiree', photo['Retirer']);
+    bloc.querySelectorAll('input').forEach(function (c) { c.checked = photo[c.dataset.titre]; });
+  });
+}
+function resume() {
+  var n = photos.filter(function (p) { return p['Préférée']; }).length;
+  var pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
+  return liste.length + ' photo(s), page ' + (page + 1) + ' sur ' + pages + ', ' + n + ' préférée(s)';
+}
+function afficher() {
+  var moi = ++tour, pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
+  page = Math.min(page, pages - 1);
+  $('avant').disabled = page === 0;
+  $('apres').disabled = page === pages - 1;
+  $('message').textContent = resume();
+  var visibles = liste.slice(page * PAR_PAGE, (page + 1) * PAR_PAGE), images = {};
+  $('grille').replaceChildren.apply($('grille'), visibles.map(function (photo, i) {
+    var bloc = document.createElement('div'), vue = document.createElement('button');
+    var image = document.createElement('img'), nom = document.createElement('p'), heure = document.createElement('span');
+    bloc.className = 'photo';
+    bloc.dataset.id = photo.id;
+    vue.className = 'vue';
+    vue.title = 'Voir en grand';
+    vue.onclick = function () { ouvrir(page * PAR_PAGE + i); };
+    image.alt = 'Photo de ' + photo.prenom;
+    images[photo.id] = image;
+    vue.append(image);
+    heure.textContent = ', ' + photo.heure;
+    nom.append(photo.prenom, heure);
+    bloc.append(vue, nom, creerCase(photo, 'Préférée'), creerCase(photo, 'Retirer'));
+    return bloc;
+  }));
+  visibles.forEach(marquer);
+  window.scrollTo(0, 0);
+  var aCharger = [];
+  visibles.forEach(function (p) {
+    if (miniatures[p.id]) images[p.id].src = miniatures[p.id];
+    else aCharger.push(p.id);
+  });
+  (function suivant() {
+    var lot = aCharger.splice(0, LOT);
+    if (!lot.length || moi !== tour) return;
+    appeler('chargerMiniatures', [lot], function (recues) {
+      lot.forEach(function (id, i) {
+        miniatures[id] = recues[i];
+        if (recues[i]) images[id].src = recues[i];
+      });
+      suivant();
+    });
+  })();
+}
+function ouvrir(rang) {
+  if (!liste[rang]) return;
+  courante = rang;
+  var photo = liste[rang];
+  $('grand').hidden = false;
+  $('grand').dataset.id = photo.id;
+  $('image').removeAttribute('src');
+  if (miniatures[photo.id]) $('image').src = miniatures[photo.id];
+  $('image').alt = 'Photo de ' + photo.prenom;
+  $('nom').textContent = photo.prenom + ', ' + photo.heure;
+  $('cases').replaceChildren(creerCase(photo, 'Préférée'), creerCase(photo, 'Retirer'));
+  $('gauche').disabled = rang === 0;
+  $('droite').disabled = rang === liste.length - 1;
+  appeler('chargerGrande', [photo.id], function (image) {
+    if (courante === rang && liste[rang] === photo) $('image').src = image;
+  });
+}
+function fermer() {
+  $('grand').hidden = true;
+  $('grand').dataset.id = '';
+  var voulue = Math.floor(courante / PAR_PAGE);
+  courante = -1;
+  if (voulue !== page) { page = voulue; afficher(); }
+}
+$('filtre').onchange = filtrer;
+$('auteur').onchange = filtrer;
+$('avant').onclick = function () { page--; afficher(); };
+$('apres').onclick = function () { page++; afficher(); };
+$('actualiser').onclick = charger;
+$('gauche').onclick = function () { ouvrir(courante - 1); };
+$('droite').onclick = function () { ouvrir(courante + 1); };
+$('fermer').onclick = fermer;
+document.onkeydown = function (e) {
+  if ($('grand').hidden) return;
+  if (e.key === 'ArrowLeft') ouvrir(courante - 1);
+  if (e.key === 'ArrowRight') ouvrir(courante + 1);
+  if (e.key === 'Escape') fermer();
+};
+charger();
+</script></body></html>`;
 
 /* ---------- Lecture et écriture ---------- */
 
@@ -230,13 +476,23 @@ function lireOnglet(nom) {
   });
 }
 
-function ajouterLigne(nom, colonnes, valeurs, caseACocher) {
+function ajouterLigne(nom, colonnes, valeurs) {
   const onglet = classeur().getSheetByName(nom);
   const ligne = onglet.getLastRow() + 1;
   if (ligne > onglet.getMaxRows()) onglet.insertRowsAfter(onglet.getMaxRows(), 200);
-  onglet.getRange(ligne, 1, 1, colonnes.length).setValues([colonnes.map((c) => cellule(valeurs[c]))]);
-  if (caseACocher) onglet.getRange(ligne, colonnes.indexOf(caseACocher) + 1).insertCheckboxes();
+  onglet.getRange(ligne, 1, 1, colonnes.length).setValues([colonnes.map((c) => (c in valeurs ? cellule(valeurs[c]) : ''))]);
   SpreadsheetApp.flush();
+}
+
+// Cases à cocher et lien vers la photo, sur une ou plusieurs lignes de l'onglet Photos
+function finirLignesPhotos(premiere, nombre) {
+  if (nombre < 1) return;
+  const onglet = classeur().getSheetByName(PHOTOS);
+  const colonne = (titre) => COLONNES_PHOTOS.indexOf(titre) + 1;
+  CASES_PHOTOS.forEach((titre) => onglet.getRange(premiere, colonne(titre), nombre, 1).insertCheckboxes());
+  const fichiers = onglet.getRange(premiere, colonne('Fichier'), nombre, 1).getValues();
+  onglet.getRange(premiere, colonne('Voir la photo'), nombre, 1).setFormulas(fichiers.map(([id]) =>
+    [id ? '=HYPERLINK("https://drive.google.com/file/d/' + id + '/view")' : '']));
 }
 
 function posesRecues(id) {
@@ -327,7 +583,10 @@ function installer() {
     onglet.getRange(4, 2, 3, 1).setNumberFormat('dd/mm/yyyy hh:mm');
   }
   creerOnglet(PELLICULES, COLONNES_PELLICULES);
-  creerOnglet(PHOTOS, COLONNES_PHOTOS);
+  // Un tableau créé par une version précédente reçoit les colonnes ajoutées depuis
+  const photos = creerOnglet(PHOTOS, COLONNES_PHOTOS);
+  photos.getRange(1, 1, 1, COLONNES_PHOTOS.length).setValues([COLONNES_PHOTOS]).setFontWeight('bold');
+  finirLignesPhotos(2, photos.getLastRow() - 1);
 
   const memoire = PropertiesService.getScriptProperties();
   if (!memoire.getProperty('racine')) {
@@ -355,6 +614,7 @@ function creerOnglet(nom, titres) {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Appareil photo')
+    .addItem('Choisir les photos', 'ouvrirChoix')
     .addItem('Vérifier les réglages', 'verifierReglages')
     .addItem('Remettre à zéro après une répétition', 'demanderRemiseAZero')
     .addToUi();
