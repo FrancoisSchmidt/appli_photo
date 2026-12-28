@@ -22,7 +22,6 @@ const CASES_PHOTOS = ['Retirer', 'Préférée'];
 // Garde-fous : l'adresse du script est publique
 const PELLICULES_MAX = 400;
 const TAILLE_MAX = 4 * 1024 * 1024;
-const LONGUEUR_MIN_MARIES = 8;
 const MINIATURES_MAX = 12;
 
 /* ---------- Demandes envoyées par l'application ---------- */
@@ -182,7 +181,7 @@ function galerie(reglages) {
 /* ---------- Page de tri des mariés (tri.html) ---------- */
 
 const accesMariesOuvert = (reglages) =>
-  reglages.motDePasseMaries.length >= LONGUEUR_MIN_MARIES && reglages.motDePasseMaries !== reglages.motDePasse;
+  reglages.motDePasseMaries !== '' && reglages.motDePasseMaries !== reglages.motDePasse;
 
 // Ces demandes montrent les photos avant la révélation : elles ont leur propre mot de passe
 function trier(reglages, demande) {
@@ -623,8 +622,8 @@ function installer() {
   if (!lireOnglet(REGLAGES).some((r) => r['Réglage'] === MOT_DE_PASSE_MARIES)) {
     const onglet = classeur().getSheetByName(REGLAGES);
     onglet.getRange(onglet.getLastRow() + 1, 1, 1, 3).setValues([[MOT_DE_PASSE_MARIES, '',
-      'Pour la page de tri sur téléphone, qui montre les photos avant la révélation. ' + LONGUEUR_MIN_MARIES +
-      ' caractères au moins, différent de celui des invités. Vide : page fermée.']]);
+      'Pour la page de tri sur téléphone, qui montre les photos avant la révélation. ' +
+      'Différent de celui des invités. Vide : page fermée.']]);
   }
   creerOnglet(PELLICULES, COLONNES_PELLICULES);
   // Un tableau créé par une version précédente reçoit les colonnes ajoutées depuis
@@ -673,7 +672,7 @@ function verifierReglages() {
     message = 'Tout est bon.\n\n' + r.poses + ' photos par invité\nOuverture : ' + lisible(r.ouverture) +
       '\nFin : ' + lisible(r.fin) + '\nRévélation : ' + lisible(r.revelation) +
       '\nPage de tri des mariés : ' + (accesMariesOuvert(r) ? 'ouverte' :
-        'fermée (mot de passe vide, de moins de ' + LONGUEUR_MIN_MARIES + ' caractères ou identique à celui des invités)');
+        'fermée (mot de passe vide ou identique à celui des invités)');
   } catch (erreur) {
     message = erreur.message;
   }

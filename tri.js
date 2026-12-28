@@ -17,7 +17,7 @@ const grandes = new Map(); // promesses des dernières photos ouvertes
 
 const messages = {
   'mot-de-passe': "Ce n'est pas le bon mot de passe. Il se trouve dans l'onglet « Réglages » du tableau.",
-  'maries-ferme': "Page fermée. Dans l'onglet « Réglages » du tableau, remplissez « Mot de passe des mariés » : 8 caractères au moins, différent de celui des invités.",
+  'maries-ferme': "Page fermée. Dans l'onglet « Réglages » du tableau, remplissez « Mot de passe des mariés » avec un mot de passe différent de celui des invités.",
 };
 const PANNE = 'Google ne répond pas. Vérifiez le réseau et réessayez.';
 
