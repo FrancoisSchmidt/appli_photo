@@ -47,6 +47,7 @@ function traiter(demande) {
     case 'pellicule': return ouvrirPellicule(reglages, demande);
     case 'photo': return recevoirPhoto(reglages, demande);
     case 'galerie': return galerie(reglages);
+    case 'telecharger': return telecharger(reglages, demande);
     default: return refuser('technique');
   }
 }
@@ -176,6 +177,15 @@ function galerie(reglages) {
     auteurs: pellicules.map((p) => String(p['Prénom'])),
     photos: photos,
   };
+}
+
+// Photo entière pour les invités sans compte Google : mêmes règles que la galerie
+function telecharger(reglages, demande) {
+  if (Date.now() < reglages.revelation) refuser('trop-tot');
+  const visible = lireOnglet(PHOTOS).some((p) =>
+    p['Fichier'] && p['Fichier'] === demande.id && p['Retirer'] !== true);
+  if (!visible) refuser('photo-inconnue');
+  return { ok: true, image: Utilities.base64Encode(DriveApp.getFileById(demande.id).getBlob().getBytes()) };
 }
 
 /* ---------- Page de tri des mariés (tri.html) ---------- */
