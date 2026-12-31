@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icône de l'écran d'accueil : le dessin tient dans le rond central, car Android peut arrondir les bords -->
+  <rect width="512" height="512" fill="#e09b35"/>
+  <rect x="134" y="142" width="58" height="40" rx="12" fill="#a54217"/>
+  <path d="M206 172l18-32a16 16 0 0 1 14-8h36a16 16 0 0 1 14 8l18 32z" fill="#1a2930"/>
+  <rect x="96" y="164" width="320" height="212" rx="32" fill="#1a2930"/>
+  <rect x="96" y="236" width="320" height="76" fill="#a54217"/>
+  <rect x="348" y="188" width="44" height="28" rx="7" fill="#fdf0d5"/>
+  <circle cx="256" cy="272" r="86" fill="#fdf0d5"/>
+  <circle cx="256" cy="272" r="66" fill="#1a2930"/>
+  <circle cx="256" cy="272" r="36" fill="#e09b35"/>
+  <circle cx="238" cy="254" r="12" fill="#fdf0d5"/>
+</svg>
